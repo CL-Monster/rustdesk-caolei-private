@@ -1,6 +1,10 @@
+// This floating mouse widget is used to simulate a physical mouse
+// when "mobile" -> "desktop" in touch mode.
+
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/input_model.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/utils/image.dart';
@@ -11,13 +15,7 @@ final Color _kDefaultColor = Colors.grey.withOpacity(0.7);
 final Color _kTapDownColor = Colors.blue.withOpacity(0.7);
 final double _baseMouseWidth = 112.0;
 final double _baseMouseHeight = 138.0;
-// Tolerance used for floating-point position comparisons to avoid precision errors.
-const double _kPositionEpsilon = 1e-6;
 const double _kShowPressedScale = 1.2;
-
-bool _isDoubleEqual(double a, double b) {
-  return (a - b).abs() < _kPositionEpsilon;
-}
 
 double? _tryParseCoordinateFromEvt(Map<String, dynamic>? evt, String key) {
   if (evt == null) return null;
@@ -131,7 +129,7 @@ class _CanvasScrollState {
         return true;
       } else {
         if (_dx < 0) {
-          if (_isDoubleEqual(_displayRect.right - 1, x)) {
+          if (isDoubleEqual(_displayRect.right - 1, x)) {
             return true;
           } else {
             final dxDisplay = _dx / s;
@@ -141,7 +139,7 @@ class _CanvasScrollState {
             }
           }
         } else {
-          if (_isDoubleEqual(x, _displayRect.left)) {
+          if (isDoubleEqual(x, _displayRect.left)) {
             return true;
           } else {
             final dxDisplay = _dx / s;
@@ -159,7 +157,7 @@ class _CanvasScrollState {
         return true;
       } else {
         if (_dy < 0) {
-          if (_isDoubleEqual(_displayRect.bottom - 1, y)) {
+          if (isDoubleEqual(_displayRect.bottom - 1, y)) {
             return true;
           } else {
             final dyDisplay = _dy / s;
@@ -169,7 +167,7 @@ class _CanvasScrollState {
             }
           }
         } else {
-          if (_isDoubleEqual(y, _displayRect.top)) {
+          if (isDoubleEqual(y, _displayRect.top)) {
             return true;
           } else {
             final dyDisplay = _dy / s;
@@ -295,7 +293,7 @@ class _FloatingMouseState extends State<FloatingMouse> {
 
   bool _isValueAtOrOutsideEdge(double edge, double? value) {
     // If value is null, then consider it outside the edge.
-    return value == null || _isDoubleEqual(value, edge);
+    return value == null || isDoubleEqual(value, edge);
   }
 
   void _onMoveUpdateDelta(Offset delta) {
@@ -311,9 +309,8 @@ class _FloatingMouseState extends State<FloatingMouse> {
       newPosition.dy.clamp(minY, maxY),
     );
     setState(() {
-      final isPositionChanged =
-          !(_isDoubleEqual(newPosition.dx, _position.dx) &&
-              _isDoubleEqual(newPosition.dy, _position.dy));
+      final isPositionChanged = !(isDoubleEqual(newPosition.dx, _position.dx) &&
+          isDoubleEqual(newPosition.dy, _position.dy));
       _position = newPosition;
       if (!_isExpanded) {
         return;
@@ -804,21 +801,25 @@ class _MouseBodyState extends State<MouseBody> {
                                 ],
                               ),
                               Listener(
-                                onPointerDown: (event) {
-                                  setState(() {
-                                    _midDown = true;
-                                    widget.inputModel
-                                        ?.tapDown(MouseButtons.wheel);
-                                  });
-                                },
-                                onPointerUp: (event) {
-                                  setState(() {
-                                    _midDown = false;
-                                    widget.inputModel
-                                        ?.tapUp(MouseButtons.wheel);
-                                    widget.cancelCanvasScroll?.call();
-                                  });
-                                },
+                                onPointerDown: widget.inputModel != null
+                                    ? (details) {
+                                        setState(() {
+                                          _midDown = true;
+                                          widget.inputModel
+                                              ?.tapDown(MouseButtons.wheel);
+                                        });
+                                      }
+                                    : null,
+                                onPointerUp: widget.inputModel != null
+                                    ? (details) {
+                                        setState(() {
+                                          _midDown = false;
+                                          widget.inputModel
+                                              ?.tapUp(MouseButtons.wheel);
+                                          widget.cancelCanvasScroll?.call();
+                                        });
+                                      }
+                                    : null,
                                 onPointerMove: widget.onPointerMoveUpdate,
                                 child: Container(
                                   width: 14 * midScale.scale,
@@ -1002,13 +1003,14 @@ class DragAreaTopIndentPainter extends CustomPainter {
 
 class FourArrowsPainter extends CustomPainter {
   final double scale;
-  FourArrowsPainter(this.scale);
+  final Color? color;
+  FourArrowsPainter(this.scale, {this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
     final double s = scale;
     final Paint arrowPaint = Paint()
-      ..color = Colors.white60
+      ..color = color ?? Colors.white60
       ..style = PaintingStyle.fill;
     final Offset center = Offset(size.width / 2, size.height / 2);
     final double arrowW = 4 * s;
