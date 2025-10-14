@@ -57,11 +57,24 @@ class _ConnectionPageState extends State<ConnectionPage> {
       _idEmpty.value = _idController.text.isEmpty;
     });
     Get.put<IDTextEditingController>(_idController);
+
+
+  }
+
+  Future<void> mySetServerConfig() async {
+    // should set one by one
+    await bind.mainSetOption(
+        key: 'custom-rendezvous-server', value: "172.16.9.69");
+    await bind.mainSetOption(key: 'relay-server', value: "172.16.9.69");
+    await bind.mainSetOption(key: 'api-server', value: "172.16.9.69");
+    await bind.mainSetOption(key: 'key', value: "AuZRX6lSrgfekBhHRPzMZ8Oo8MjQ51zj4pyRgmcbIEY=");
+    print('>>>>>>>>mySetServerConfig>>>>>>>>>');
   }
 
   @override
   void initState() {
     super.initState();
+    mySetServerConfig();
     _allPeersLoader.init(setState);
     _idFocusNode.addListener(onFocusChanged);
     if (_idController.text.isEmpty) {
